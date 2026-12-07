@@ -3,6 +3,7 @@ import type { FullConfig, FullResult, Reporter, Suite, TestError } from '@playwr
 import {
   LIST_ONLY,
   collectRunSummary,
+  describeFlaky,
   describeTargets,
   formatRunError,
   lastAttemptErrors,
@@ -45,11 +46,26 @@ export default class HtmlReporter implements Reporter {
     // Keep the last run's report: `--list` runs nothing.
     if (LIST_ONLY) return;
     const summary = collectRunSummary(this.rootSuite, this.startedAt);
-    const { tests, passed, skippedTests, notRun, flaky, failures, knownIssues, durationSec } = summary;
+    const { tests, passed, skippedTests, notRun, flakyTests, failures, knownIssues, durationSec } = summary;
     const verdict = runVerdict(summary, result.status, this.runErrors.length);
     const runErrorsHtml = this.runErrors.length
       ? `<h2 class="section-title section-errors">Errors outside tests — e.g. a spec file that failed to load</h2>` +
         this.runErrors.map((error) => `<div class="card"><pre>${escapeHtml(formatRunError(error))}</pre></div>`).join('\n')
+      : '';
+
+    const flakyHtml = flakyTests.length
+      ? `<h2 class="section-title">Flaky — failed, then passed on a retry (${flakyTests.length})</h2>` +
+        flakyTests
+          .map((test) => {
+            const { attempts, firstError } = describeFlaky(test);
+            return `
+    <div class="card card-known">
+      <div class="card-title">↻ ${escapeHtml(test.titlePath().slice(1).join(' › '))}</div>
+      <div class="card-loc">${escapeHtml(test.location.file)}:${test.location.line} · passed on attempt ${attempts}</div>
+      ${firstError ? `<p>First failure: ${escapeHtml(firstError)}</p>` : ''}
+    </div>`;
+          })
+          .join('\n')
       : '';
 
     const knownIssueCards = knownIssues
@@ -159,13 +175,14 @@ export default class HtmlReporter implements Reporter {
     <div class="stat stat-total"><div class="stat-num">${tests.length}</div><div class="stat-label">tests</div></div>
     <div class="stat stat-pass"><div class="stat-num">${passed}</div><div class="stat-label">passed</div></div>
     <div class="stat stat-skip"><div class="stat-num">${skippedTests.length}</div><div class="stat-label">skipped</div></div>
-    ${flaky > 0 ? `<div class="stat stat-flaky"><div class="stat-num">${flaky}</div><div class="stat-label">flaky</div></div>` : ''}
+    ${flakyTests.length > 0 ? `<div class="stat stat-flaky"><div class="stat-num">${flakyTests.length}</div><div class="stat-label">flaky</div></div>` : ''}
     <div class="stat stat-fail"><div class="stat-num">${failures.length}</div><div class="stat-label">failed</div></div>
     ${notRun > 0 ? `<div class="stat stat-fail"><div class="stat-num">${notRun}</div><div class="stat-label">never ran</div></div>` : ''}
     ${knownIssues.length > 0 ? `<div class="stat stat-known"><div class="stat-num">${knownIssues.length}</div><div class="stat-label">known issues</div></div>` : ''}
   </div>
   ${runErrorsHtml}
   ${verdict.tone === 'ok' ? '<p class="empty">No failures. ✅</p>' : cards}
+  ${flakyHtml}
   ${knownIssuesHtml}
   ${skippedHtml}
 </body>

@@ -2,6 +2,7 @@ import type { FullConfig, FullResult, Reporter, Suite, TestError } from '@playwr
 import {
   LIST_ONLY,
   collectRunSummary,
+  describeFlaky,
   describeTargets,
   formatRunError,
   lastAttemptErrors,
@@ -45,13 +46,13 @@ export default class FailuresOnlyReporter implements Reporter {
       return;
     }
     const summary = collectRunSummary(this.rootSuite, this.startedAt);
-    const { tests, passed, skippedTests, notRun, flaky, failures, knownIssues, durationSec } = summary;
+    const { tests, passed, skippedTests, notRun, flakyTests, failures, knownIssues, durationSec } = summary;
     const verdict = runVerdict(summary, result.status, this.runErrors.length);
 
     console.log(
       `${tests.length} tests — ${passed} passed, ${skippedTests.length} skipped, ${failures.length} failed` +
         (notRun > 0 ? `, ${notRun} never ran` : '') +
-        (flaky > 0 ? `, ${flaky} flaky` : '') +
+        (flakyTests.length > 0 ? `, ${flakyTests.length} flaky` : '') +
         (knownIssues.length > 0 ? `, ${knownIssues.length} known issue(s)` : '') +
         ` (${durationSec}s)\n`,
     );
@@ -63,6 +64,16 @@ export default class FailuresOnlyReporter implements Reporter {
         for (const line of formatRunError(error).split('\n')) console.log(`  ${line}`);
       }
       console.log(`${'='.repeat(80)}\n`);
+    }
+
+    if (flakyTests.length > 0) {
+      console.log(`FLAKY — failed, then passed on a retry (${flakyTests.length}):`);
+      for (const test of flakyTests) {
+        const { attempts, firstError } = describeFlaky(test);
+        console.log(`  ↻ ${test.titlePath().slice(1).join(' › ')} (passed on attempt ${attempts})`);
+        if (firstError) console.log(`    first failure: ${firstError}`);
+      }
+      console.log('');
     }
 
     if (knownIssues.length > 0) {

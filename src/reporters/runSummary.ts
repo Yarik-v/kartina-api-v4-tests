@@ -34,7 +34,8 @@ export interface RunSummary {
    * calls them 'skipped' too, but they have no result, so they're counted apart.
    */
   notRun: number;
-  flaky: number;
+  /** Tests that failed an attempt and passed on a retry. */
+  flakyTests: TestCase[];
   failures: TestCase[];
   knownIssues: KnownIssue[];
   /** Setup projects that skipped themselves (no credentials): their session tests skip too. */
@@ -66,7 +67,7 @@ export function collectRunSummary(rootSuite: Suite, startedAt: Date): RunSummary
 
   let passed = 0;
   let notRun = 0;
-  let flaky = 0;
+  const flakyTests: TestCase[] = [];
   const failures: TestCase[] = [];
   const knownIssues: KnownIssue[] = [];
   const skippedTests: SkippedTest[] = [];
@@ -93,7 +94,7 @@ export function collectRunSummary(rootSuite: Suite, startedAt: Date): RunSummary
         passed++;
         break;
       case 'flaky':
-        flaky++;
+        flakyTests.push(test);
         break;
       default:
         failures.push(test);
@@ -104,7 +105,7 @@ export function collectRunSummary(rootSuite: Suite, startedAt: Date): RunSummary
     }
   }
 
-  return { tests, passed, skippedTests, notRun, flaky, failures, knownIssues, skippedSetups, durationSec };
+  return { tests, passed, skippedTests, notRun, flakyTests, failures, knownIssues, skippedSetups, durationSec };
 }
 
 /** The `test.skip(condition, reason)` text, or ''. */
@@ -145,7 +146,7 @@ export function runVerdict(summary: RunSummary, status: FullResult['status'], er
   }
   if (cutShort) return { text: summary.notRun > 0 ? `${cutShort} — ${summary.notRun} never ran` : cutShort, tone: 'bad' };
   if (status !== 'passed' || errorCount > 0) return { text: 'RUN FAILED — errors outside tests', tone: 'bad' };
-  if (summary.passed + summary.flaky === 0) return { text: 'NOTHING PASSED — every test was skipped', tone: 'warn' };
+  if (summary.passed + summary.flakyTests.length === 0) return { text: 'NOTHING PASSED — every test was skipped', tone: 'warn' };
   // The tests that need no session still pass, so this would read as green.
   if (summary.skippedSetups.length > 0) {
     return { text: `NO SESSION — ${summary.skippedSetups.map((s) => s.reason || 'setup skipped').join('; ')}`, tone: 'warn' };
@@ -157,6 +158,17 @@ export function runVerdict(summary: RunSummary, status: FullResult['status'], er
 export function formatRunError(error: TestError): string {
   const text = [error.stack ?? error.message ?? error.value ?? 'unknown error', error.snippet].filter(Boolean).join('\n\n');
   return stripVTControlCharacters(text);
+}
+
+/**
+ * What a flaky test needs in a report: how many attempts it took and the first failed
+ * attempt's error (its first line, ANSI stripped, cut at 200 characters).
+ */
+export function describeFlaky(test: TestCase): { attempts: number; firstError: string } {
+  const failed = test.results.find((result) => result.status !== 'passed' && result.status !== 'skipped');
+  const message = stripVTControlCharacters(failed?.errors[0]?.message ?? '');
+  const firstError = (message.split('\n').find((line) => line.trim()) ?? '').trim();
+  return { attempts: test.results.length, firstError: firstError.length > 200 ? `${firstError.slice(0, 200)}…` : firstError };
 }
 
 /** The last attempt's errors, message + code-frame snippet, ANSI stripped. Never truncated. */
