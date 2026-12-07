@@ -186,6 +186,41 @@ test.describe('archive and teleteka', () => {
     }
   });
 
+  // `play_url` of a programme on air is the archive, from `starts_at` — or, for a
+  // programme that began before the client enabled catch-up, from that moment.
+  test('a programme on air plays from the archive through its play_url', { tag: '@CH-25' }, async ({ api, channels }) => {
+    // Not every channel has a programme on air (guide gaps): look through the first ones.
+    let found: { channelId: string; onAir: EpgProgramme } | undefined;
+    for (const channel of channels.items.filter((c) => c.playable && !c.access.protected && c.capabilities.archive).slice(0, 10)) {
+      const epg = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { from: now() - DAY, to: now() }), 'getChannelEpg', 200);
+      const t = now();
+      const onAir = epg.items.find((p) => p.starts_at <= t - 60 && t + 60 < p.ends_at);
+      if (onAir) {
+        found = { channelId: channel.id, onAir };
+        break;
+      }
+    }
+    test.skip(!found, 'None of the first archive channels has a programme on air');
+    const { channelId, onAir } = found!;
+
+    expect(onAir.playable, 'a programme on air of an archive channel can play').toBe(true);
+    const match = onAir.play_url.match(new RegExp(`^/api/v4/channels/${channelId}/archive/(\\d+)$`));
+    expect(match, `play_url ${onAir.play_url} is the archive`).not.toBeNull();
+    const timestamp = Number(match![1]);
+    expect(timestamp, 'the moment to play from is not before the programme').toBeGreaterThanOrEqual(onAir.starts_at);
+    expect(timestamp, 'and is inside it').toBeLessThan(onAir.ends_at);
+    await expectResponse<PlaybackStream>(await api.raw('GET', apiPath(onAir.play_url)), 'playChannelArchive', 200);
+  });
+
+  test('a programme that has not started is not playable', { tag: '@CH-26' }, async ({ api, channels }) => {
+    const channel = playableChannel(channels, (c) => c.capabilities.archive);
+    test.skip(!channel, 'No unprotected archive channel');
+    const epg = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel!.id, { from: now(), to: now() + DAY }), 'getChannelEpg', 200);
+    const upcoming = epg.items.filter((p) => p.starts_at > now());
+    test.skip(upcoming.length === 0, `Channel ${channel!.id} has no programme ahead`);
+    for (const programme of upcoming) expect(programme.playable, `${programme.title} at ${programme.starts_at}`).toBe(false);
+  });
+
   test('archive of a channel without archive answers 400', { tag: '@CH-17' }, async ({ api, channels }) => {
     const channel = playableChannel(channels, (c) => !c.capabilities.archive);
     test.skip(!channel, 'Every unprotected channel has an archive');

@@ -61,7 +61,8 @@ test.describe('GET /favorites', { tag: '@mutates' }, () => {
     const channels = await expectResponse<FavoritesList>(await api.getFavoritesByService('channels'), 'getFavoritesByService', 200);
     expect(channels.count).toBe(channels.items.length);
     for (const item of channels.items) {
-      expect(['channel', 'playlist', 'radio']).toContain(item.kind);
+      // Radio stations can't be favorites (FAV-08) and are left out.
+      expect(['channel', 'playlist']).toContain(item.kind);
       expect(contains(all, item.id), `channel ${item.id} in GET /favorites`).toBe(true);
     }
   });
@@ -83,6 +84,15 @@ test.describe('GET /favorites', { tag: '@mutates' }, () => {
     expect(body.count).toBe(body.items.length);
     for (const item of body.items) expect(item.service).toBe(service);
     expect(body.count).toBe(all.items.filter((item) => item.service === service).length);
+  });
+
+  test('GET /favorites/{service} answers 200 for every service the spec lists', { tag: '@FAV-09' }, async ({ api }) => {
+    // The enum grew `iviru` and `startru` (04.12.2026): each value has to be served.
+    for (const service of LISTABLE_SERVICES) {
+      const body = await expectResponse<FavoritesList>(await api.getFavoritesByService(service), 'getFavoritesByService', 200);
+      expect(body.count, service).toBe(body.items.length);
+      if (service !== 'channels') for (const item of body.items) expect(item.service, `${service}: ${item.id}`).toBe(service);
+    }
   });
 
   test('GET /favorites/{service} for a service outside the documented list answers 404', { tag: '@FAV-04' }, async ({ api }) => {
@@ -160,6 +170,19 @@ test.describe('channel favorites', { tag: '@mutates' }, () => {
     await expectError(await api.removeChannelFavorite(id), 'removeChannelFavorite', 404);
     const after = await expectResponse<FavoritesList>(await api.getFavoritesByService('channels'), 'getFavoritesByService', 200);
     expect(contains(after, id), 'gone from GET /favorites/channels').toBe(false);
+  });
+
+  test('a radio station can\'t be a favorite: PUT answers 404 E_WRONG_ID', { tag: '@FAV-08' }, async ({ api, undo }) => {
+    const group = await expectResponse<CardList<ChannelCard>>(await api.getRadioChannelGroupBlock(), 'getRadioChannelGroupBlock', 200);
+    const station = group.items[0];
+    test.skip(!station, 'The radio group has no station');
+    const { id } = station!;
+
+    // Should the PUT ever succeed, the station is taken back out afterwards.
+    const body = await expectError(await addChannel(api, undo, id), 'addChannelFavorite', 404, 'E_WRONG_ID');
+    expect(body.error.details.description, 'which channel the error is about').toContain(id);
+    const listed = await expectResponse<FavoritesList>(await api.getFavoritesByService('channels'), 'getFavoritesByService', 200);
+    expect(contains(listed, id), 'the station in GET /favorites/channels').toBe(false);
   });
 
   test('the "favorite-channels" block does not follow the favorites (known docs bug)', { tag: ['@BLK-22', '@pinned'] }, async ({ api, channels, undo }) => {

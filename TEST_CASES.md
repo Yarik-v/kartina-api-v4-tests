@@ -15,7 +15,7 @@ the case pins the current behavior so that a fix turns its test red (see README,
 and responses, in the report `npm run report:bugs` builds (`reports/<date>-api-v4-<env>.html`,
 not kept in git); the **[A1]**-style tags in this catalog are that report's IDs.
 
-**203 cases total, 180 automated, 23 gaps** (`—` in Automated); see "Remaining gaps"
+**210 cases total, 187 automated, 23 gaps** (`—` in Automated); see "Remaining gaps"
 at the end for the breakdown. Of the automated ones, 12 run only when their
 precondition holds: 9 need `V4_PROTECT_CODE` and 1 `V4_ADMIN_CREATED_ACCOUNT` (both
 set for the account in use, so they run), 2 need live data that isn't always there (they skip themselves otherwise; as of
@@ -95,12 +95,14 @@ table). The ~15 cases that pin a known bug are also tagged `@pinned`.
 | ID | Title | Prio | Preconditions | Steps | Expected result | Automated |
 |----|-------|------|----------------|-------|------------------|-----------|
 | FAV-01 | All favorites | P0 | none | GET `/favorites` | 200; schema; `count == items.length`; every item `favorite == true` | `tests/account/favorites.spec.ts` |
-| FAV-02 | Favorite channels | P1 | none | GET `/favorites/channels` | 200; only `channel` / `playlist` / `radio` items, each also in GET `/favorites` | `tests/account/favorites.spec.ts` |
+| FAV-02 | Favorite channels | P1 | none | GET `/favorites/channels` | 200; only `channel` / `playlist` items (no radio since 04.12.2026), each also in GET `/favorites` | `tests/account/favorites.spec.ts` |
 | FAV-03 | Favorites of one service | P1 | none | GET `/favorites/{service}` | 200; only that service's titles; as many as GET `/favorites` has for it | `tests/account/favorites.spec.ts` |
 | FAV-04 | Service outside the documented list | P2 | none | GET `/favorites/playwright-no-such-service` | 404 | `tests/account/favorites.spec.ts` |
 | FAV-05 | Add and remove a VOD title | P0 | a dashboard title that isn't a favorite | PUT, PUT again, GET `/favorites`, GET details, DELETE, DELETE again | 201, then 200 (idempotent); listed; `details.favorite == true`; 204, then 404; gone from the list. Always removed again | `tests/account/favorites.spec.ts` |
 | FAV-06 | Add and remove a channel | P0 | a channel that isn't a favorite | Same as FAV-05 for `/channels/{id}/favorite` | 201, 200, listed in `/favorites/channels` with `favorite: true`; 204, 404, gone | `tests/account/favorites.spec.ts` |
 | FAV-07 | Service aliases | P2 | none | PUT/GET with `ivi`, `start_film`, `tntpremier`, `film-ua`, `more-tv` | Same as the canonical id: listed and detailed under it, removed by the alias too | `tests/account/favorites.spec.ts` |
+| FAV-08 | A radio station can't be a favorite | P1 | a radio station | PUT `/channels/{station}/favorite` | 404 `E_WRONG_ID`, the description names the channel; the station isn't in `/favorites/channels` | `tests/account/favorites.spec.ts` |
+| FAV-09 | Every listed service is served | P2 | none | GET `/favorites/{service}` for each value of the spec's enum (`iviru` and `startru` since 04.12.2026) | 200; `count == items.length`; only that service's titles | `tests/account/favorites.spec.ts` |
 
 ### 1.5 Sharing (Mobile Friend) — `/sharing/*`
 
@@ -156,6 +158,8 @@ table). The ~15 cases that pin a known bug are also tagged `@pinned`.
 | CH-22 | Hide without the protect code | P1 | `V4_PROTECT_CODE`; the account hides nothing yet | PUT `/channels/{id}/hidden` `{}` | 400 | `tests/catalog/channels.spec.ts` (needs `V4_PROTECT_CODE`) |
 | CH-23 | Reset without the protect code | P1 | `V4_PROTECT_CODE`; the account hides nothing yet | DELETE `/channels/hidden` `{}` | 400 | `tests/catalog/channels.spec.ts` (needs `V4_PROTECT_CODE`) |
 | CH-24 | Hide, list, unhide, reset | P1 | `V4_PROTECT_CODE`; the account hides nothing yet | PUT hidden (twice), GET `/channels`, GET `?show=1&protect=`, DELETE `…/hidden`, hide again, DELETE `/channels/hidden` | 204 each (idempotent); gone from the plain list; listed with `access.hidden` under `show=1`; back after unhide and after the reset | `tests/catalog/channels.spec.ts` (needs `V4_PROTECT_CODE`) |
+| CH-25 | A programme on air plays from the archive | P1 | an unprotected archive channel with a programme on air | EPG of the last day; GET the on-air programme's `play_url` | `playable`; `play_url` is `…/archive/{ts}` with `starts_at ≤ ts < ends_at` (`ts` is the moment the client enabled catch-up when that's later than the start); 200; stream | `tests/catalog/channels.spec.ts` |
+| CH-26 | A programme that has not started isn't playable | P2 | an unprotected archive channel | EPG of the next day | Every programme with `starts_at` in the future has `playable == false` | `tests/catalog/channels.spec.ts` |
 
 ### 2.2 Content — `/content/{service}/{id}` and its playback
 
@@ -261,6 +265,9 @@ table). The ~15 cases that pin a known bug are also tagged `@pinned`.
 | BLK-20 | Radio channel group | P1 | none | GET `/pages/radio/channel-group` | 200; `count == items.length`; at least one playable station | `tests/interface/blocks.spec.ts` |
 | BLK-21 | **BUG:** radio stations with `kind: "channel"` **[A7]** | P2 | none | Inspect the radio group's items | Docs: `radioCard.kind` is always `"radio"`. Actually `"channel"` for some | `tests/interface/blocks.spec.ts` (pinned) |
 | BLK-22 | **DOCS BUG:** the "favorite-channels" block isn't the favorites **[D3]** | P2 | a channel that isn't a favorite | Add it to the favorites, GET `/blocks/client-channels`; remove it again | The summary says "the client's favorite-channels block" (titled «Любимые телеканалы»), the description and the server say most-watched: the fresh favorite isn't in it | `tests/account/favorites.spec.ts` (pinned) |
+| BLK-23 | Radio stations are never favorites | P1 | none | Inspect the radio group's items | `favorite == false`; no `favorite_url` | `tests/interface/blocks.spec.ts` |
+| BLK-24 | `last-news` plays the teleteka recording | P1 | a newscast in the teleteka | GET `/blocks/last-news` | Each item's `play_url` is `/channels/{id}/teleteka/{current_program.starts_at}`; the first unprotected one answers 200 | `tests/interface/blocks.spec.ts` |
+| BLK-25 | `watching-now` is a `list` block | P2 | none | GET `/blocks/watching-now` | `type == "list"` | `tests/interface/blocks.spec.ts` |
 
 ## 4. Other — `/servertime`, `/screensaver`, `/speedtest`
 

@@ -1,6 +1,7 @@
 import { test, expect } from '../fixtures';
 import { expectError, expectKnownIssue, expectResponse, recordKnownIssue } from '../../src/assertions';
-import type { Block, CardList, ChannelCard, Page } from '../../src/types';
+import { apiPath } from '../../src/client';
+import type { Block, CardList, ChannelCard, Page, PlaybackStream } from '../../src/types';
 
 interface PlaybackItem {
   id: string;
@@ -141,6 +142,29 @@ test.describe('personal blocks', () => {
     });
   }
 
+  test('watching-now is a `list` block', { tag: '@BLK-25' }, async ({ api }) => {
+    // Always `list`, whatever the account watches (the block summary says so since 04.12.2026).
+    const body = await expectResponse<Block>(await api.getWatchingNowBlock(), 'getWatchingNowBlock', 200);
+    expect(body.type).toBe('list');
+  });
+
+  test('last-news plays each newscast through its teleteka recording', { tag: '@BLK-24' }, async ({ api }) => {
+    const body = await expectResponse<CardList<ChannelCard & { current_program?: { starts_at: number } }>>(
+      await api.getLastNewsBlock(),
+      'getLastNewsBlock',
+      200,
+    );
+    test.skip(body.items.length === 0, 'No news channel has a newscast in the teleteka right now');
+    for (const item of body.items) {
+      expect(item.current_program, `channel ${item.id} has its newscast`).toBeTruthy();
+      expect(item.play_url, `channel ${item.id}`).toBe(`/api/v4/channels/${item.id}/teleteka/${item.current_program!.starts_at}`);
+    }
+    // The link works (a protected channel would need its protect code, so it is left out).
+    const open = body.items.find((item) => !item.access.protected);
+    test.skip(!open, 'Every newscast is on a protected channel');
+    await expectResponse<PlaybackStream>(await api.raw('GET', apiPath(open!.play_url)), 'playChannelTeleteka', 200);
+  });
+
   test('watching-now holds at most 25 titles', { tag: '@BLK-16' }, async ({ api }) => {
     const body = await expectResponse<CardList<unknown>>(await api.getWatchingNowBlock(), 'getWatchingNowBlock', 200);
     expect(body.count).toBeLessThanOrEqual(25);
@@ -179,6 +203,15 @@ test.describe('channel group blocks', () => {
     );
     expect(body.count).toBe(body.items.length);
     expect(body.items.some((item) => item.playable)).toBe(true);
+  });
+
+  test('a radio station is never a favorite and has no favorite_url', { tag: '@BLK-23' }, async ({ api }) => {
+    const body = await expectResponse<CardList<ChannelCard>>(await api.getRadioChannelGroupBlock(), 'getRadioChannelGroupBlock', 200);
+    expect(body.items.length).toBeGreaterThan(0);
+    for (const station of body.items) {
+      expect(station.favorite, `station ${station.id}`).toBe(false);
+      expect(station, `station ${station.id}`).not.toHaveProperty('favorite_url');
+    }
   });
 
   test('radio stations come with kind "channel" (known API bug)', { tag: ['@BLK-21', '@pinned'] }, async ({ api }) => {
