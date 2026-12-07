@@ -61,7 +61,9 @@ test.describe('player', () => {
     test.skip(!details.playable, `${service}/${id} is not playable for this account`);
 
     const play = page.waitForResponse((res) => new URL(res.url()).pathname === `/api/v4/content/${service}/${id}/play`);
-    await page.getByRole('button', { name: WATCH_BUTTON_NAME }).click();
+    // The banner's main link to /watch/… since client 4.0; with progress on the title,
+    // «Смотреть с начала» sits next to it.
+    await titleBanner(page).locator('a.main-button').filter({ hasText: WATCH_BUTTON_NAME }).click();
     expect((await play).status(), `GET /content/${service}/${id}/play`).toBe(200);
     await page.waitForURL(/\/watch\//);
     await expect.poll(() => secondsPlayed(page), { message: 'seconds of video played', timeout: 30_000 }).toBeGreaterThan(2);

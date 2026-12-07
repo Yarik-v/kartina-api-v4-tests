@@ -2,11 +2,13 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { V4ApiClient } from '../src/client';
 import { isStaging, v4UiOrigin } from '../src/config';
 import { runUndo, type Undo } from '../src/undo';
+import { useStagingClient } from '../src/webclient.mjs';
 import { NO_SESSION_TAG } from '../tests/session';
 import { BROWSER_NO_SESSION_REASON, hasBrowserSession } from './session';
 
 // Fixtures and helpers for the browser-ui project: the web client at playtest.kartina.tv,
-// which talks to API v4 on staging. The project's baseURL is the API, not the site: so
+// switched to API v4 on staging (`useStagingClient`: since 4.0 it talks to production
+// by default). The project's baseURL is the API, not the site: so
 // `page.request`, which shares the browser's cookies, reaches API v4 with the very
 // session the client is using, and `uiApi` (a V4ApiClient on it) gives each test the
 // data to compare the UI with. Pages are opened with absolute URLs (`openHome`).
@@ -30,6 +32,11 @@ export const test = base.extend<UiFixtures>({
     },
     { auto: true },
   ],
+
+  context: async ({ context }, use) => {
+    await useStagingClient(context);
+    await use(context);
+  },
 
   page: async ({ page }, use) => {
     // The consentmanager banner slides over the bottom of the page and swallows clicks
@@ -68,15 +75,15 @@ export async function openPage(page: Page, path: string): Promise<void> {
 
 /**
  * Opens the dashboard and waits until it has data, not just its shell. If the client
- * lands on the login form instead, the saved session wasn't accepted, which fails the
- * test rather than skipping it.
+ * comes up anonymous instead («Войти» in the header), the saved session wasn't
+ * accepted, which fails the test rather than skipping it.
  */
 export async function openHome(page: Page): Promise<void> {
   await openPage(page, '/home');
-  const loginField = page.getByPlaceholder('Номер абонемента');
+  const loginLink = page.locator('header').getByRole('link', { name: 'Войти' });
   const watchButton = page.getByRole('button', { name: WATCH_BUTTON_NAME }).first();
-  await loginField.or(watchButton).first().waitFor();
-  expect(await loginField.isVisible(), 'the client asked to log in again: the saved browser session was not accepted').toBe(false);
+  await loginLink.or(watchButton).first().waitFor();
+  expect(await loginLink.isVisible(), 'the client came up anonymous: the saved browser session was not accepted').toBe(false);
 }
 
 /**

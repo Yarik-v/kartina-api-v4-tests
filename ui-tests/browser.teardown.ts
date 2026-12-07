@@ -3,6 +3,7 @@ import { test as teardown, expect } from '@playwright/test';
 import { V4ApiClient } from '../src/client';
 import { v4UiOrigin } from '../src/config';
 import { EMPTY_STORAGE_STATE } from '../tests/session';
+import { useStagingClient } from '../src/webclient.mjs';
 import { BROWSER_SESSION_FILE, hasBrowserSession } from './session';
 
 // Ends the browser session and empties the storage state, which holds the password.
@@ -11,6 +12,7 @@ import { BROWSER_SESSION_FILE, hasBrowserSession } from './session';
 teardown('close the web client session', async ({ page }) => {
   teardown.skip(!hasBrowserSession(), 'No web client session was opened');
   try {
+    await useStagingClient(page.context());
     const login = page.waitForResponse((res) => res.url().endsWith('/api/v4/login') && res.request().method() === 'POST');
     await page.goto(`${v4UiOrigin}/home`);
     expect((await login).status(), 'the client logged in again').toBe(200);

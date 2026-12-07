@@ -346,16 +346,6 @@ x-api-error-code: 11
     <dt>Автотест</dt><dd><code>ui-tests/radio.spec.ts</code> › «the play button stops the station» (проверяет остановку; подсказку отмечает как известную проблему).</dd>`,
       exchanges: [],
     },
-    {
-      id: 'W4', sev: 'low', cases: ['UI-27'],
-      area: 'веб-клиент, страница канала',
-      short: 'Передача, выбранная до старта эфира, загружается, но стоит на паузе',
-      title: 'Запись, выбранная до старта прямого эфира, не начинает воспроизведение',
-      body: `<dt>Фактически</dt><dd>Если на странице канала (<code>/tv/channel/{id}/live</code>) выбрать прошедшую передачу, пока прямой эфир ещё не запустился, клиент запрашивает её (<code>…/archive/…</code> или <code>…/teleteka/…</code>, 200), поток загружается полностью, но видео остаётся на паузе. Выбранная после старта эфира — играет сразу.</dd>
-    <dt>Ожидается</dt><dd>Выбранная передача начинает играть, как и выбранная после старта эфира.</dd>
-    <dt>Автотест</dt><dd><code>ui-tests/tv.spec.ts</code> › «a past programme picked before the live stream starts stays paused (known client bug)» (закреплён: покраснеет, когда запись начнёт играть). Остальные тесты страницы канала ждут старта эфира, как сделал бы зритель.</dd>`,
-      exchanges: [],
-    },
   ];
 
   // Whether each finding's pinned case still reproduces it in this run.
@@ -391,7 +381,7 @@ x-api-error-code: 11
   const byId = new Map(findings.map((f) => [f.id, f]));
   /** @param {string[]} ids */
   const cards = (ids) => ids.map((id) => card(/** @type {Finding} */ (byId.get(id)))).join('\n');
-  const order = ['A1', 'S1', 'A2', 'A3', 'A4', 'U1', 'A5', 'A6', 'A7', 'A8', 'D1', 'D2', 'D3', 'D4', 'W1', 'W2', 'W4'];
+  const order = ['A1', 'S1', 'A2', 'A3', 'A4', 'U1', 'A5', 'A6', 'A7', 'A8', 'D1', 'D2', 'D3', 'D4', 'W1', 'W2'];
   const summaryRows = order
     .map((id) => /** @type {Finding} */ (byId.get(id)))
     .map((f) => `<tr><td><a href="#${f.id}">${f.id}</a></td><td><span class="sev ${f.sev}">${SEV_NAME[f.sev]}</span></td><td>${f.area}</td><td>${f.short}</td><td>${reproduces(f)}</td></tr>`)
@@ -456,7 +446,7 @@ ${CSS}</style>
 </div>
 
 <p>Находки по API закреплены автотестами: тест проверяет текущее (неверное) поведение и упадёт,
-когда его исправят (по веб-клиенту — W1, W2 и W4). Ниже у каждой находки — <b>все запросы ровно в том виде, в каком они
+когда его исправят (по веб-клиенту — W1 и W2). Ниже у каждой находки — <b>все запросы ровно в том виде, в каком они
 отправлялись</b> (готовые <code>curl</code>; пароль в отчёт не включён), и полные ответы сервера с
 заголовками; по <code>request_id</code> и времени их можно найти в логах. Все запросы шли в одной
 сессии (№${out.login}), закрытой в конце: logout №${out.logout}, после него сервер её уже не принимает (№${out.after}).</p>
@@ -490,7 +480,7 @@ ${cards(['D1', 'D2', 'D3', 'D4'])}
 
 <h2>Веб-клиент playtest.kartina.tv</h2>
 <p class="meta">Найдено браузерными тестами (<code>ui-tests/</code>): клиент на staging работает с этим же API.</p>
-${cards(['W1', 'W2', 'W4'])}
+${cards(['W1', 'W2'])}
 
 <h2 id="cases">Результаты прогона тест-кейсов</h2>
 <p class="meta">Прогон ${esc(utc(stats.startTime))}, ${Math.round(stats.duration / 1000)} с, ${esc(base)}.

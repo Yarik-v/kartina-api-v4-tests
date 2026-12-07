@@ -1,9 +1,14 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test as setup, expect } from '@playwright/test';
-import { isStaging, v4Login, v4Password, v4UiOrigin } from '../src/config';
+import { isStaging, v4Login, v4Password } from '../src/config';
+import { openLoginForm, useStagingClient } from '../src/webclient.mjs';
 import { EMPTY_STORAGE_STATE } from '../tests/session';
 import { ACCOUNT_KEY, BROWSER_NO_SESSION_REASON, BROWSER_SESSION_FILE } from './session';
+
+// On a failure Playwright writes the page's aria snapshot to error-context.md, and the
+// snapshot shows what the inputs hold: here, the password.
+process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
 
 // Logs in once through the client's own form and saves the storage state every
 // browser test starts from. The client can't take over the API suite's session: it
@@ -21,7 +26,9 @@ setup('log in to the web client through its form', async ({ page }) => {
   await page.addLocatorHandler(page.locator('#cmpbox'), async (banner) => {
     await banner.locator('.cmpboxbtnno').click();
   });
-  await page.goto(`${v4UiOrigin}/login`);
+  // The staging switch lands in the storage state too, with the client's other settings.
+  await useStagingClient(page.context());
+  await openLoginForm(page);
   await page.getByPlaceholder('Номер абонемента').fill(v4Login);
   await page.getByPlaceholder('Пароль').fill(v4Password);
   const login = page.waitForResponse((res) => res.url().endsWith('/api/v4/login') && res.request().method() === 'POST');

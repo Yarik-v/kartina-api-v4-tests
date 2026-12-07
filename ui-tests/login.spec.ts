@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
-import { v4UiOrigin } from '../src/config';
+import { openLoginForm } from '../src/webclient.mjs';
 import { EMPTY_STORAGE_STATE } from '../tests/session';
 import { ACCOUNT_KEY } from './session';
 
@@ -10,7 +10,7 @@ const NOT_A_LOGIN = 'not-a-login';
 
 /** Submits the form with the unknown login; returns the POST /login response. */
 async function submitUnknownLogin(page: Page) {
-  await page.goto(`${v4UiOrigin}/login`);
+  await openLoginForm(page);
   await page.getByPlaceholder('Номер абонемента').fill(NOT_A_LOGIN);
   await page.getByPlaceholder('Пароль').fill('x');
   const login = page.waitForResponse((res) => res.url().endsWith('/api/v4/login') && res.request().method() === 'POST');

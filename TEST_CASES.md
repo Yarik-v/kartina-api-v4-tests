@@ -294,7 +294,7 @@ own session. `npm run test:browser` runs these alone.
 
 | ID | Title | Prio | Preconditions | Steps | Expected result | Automated |
 |----|-------|------|---------------|-------|-----------------|-----------|
-| UI-01 | Unknown login on the form | P1 | no session | Enter `not-a-login` / `x`, press Enter | POST `/login` 403 `E_INCORRECT_LOGIN`; still on `/login`; no account stored | `ui-tests/login.spec.ts` |
+| UI-01 | Unknown login on the form | P1 | no session | Open the form with the header's «Войти»; enter `not-a-login` / `x`, press Enter | POST `/login` 403 `E_INCORRECT_LOGIN`; still on `/login`; no account stored | `ui-tests/login.spec.ts` |
 | UI-02 | Hero slider = the dashboard's first block | P0 | none | Open `/home`; GET `/pages/dashboard` and its first block | The active slide shows the block's first title; the counter reads `1 из {items}` | `ui-tests/dashboard.spec.ts` |
 | UI-03 | Title page shows the API's details | P0 | none | Open the first title card; GET `/content/{service}/{id}` | Heading = `title.display`; year and every genre shown | `ui-tests/content.spec.ts` |
 | UI-04 | Watch button starts playback | P0 | the title is playable | On the title page press «Смотреть» / «Продолжить» | GET `…/play` 200; `/watch/…`; the video plays (> 2 s) | `ui-tests/content.spec.ts` |
@@ -318,7 +318,7 @@ own session. `npm run test:browser` runs these alone.
 | UI-24 | Stop a radio station | P2 | none | On a playing station press the play button | Its icon changes and playback stops. Its tooltip still says «Остановить воспроизведение» **[W2]** (recorded as a known issue) | `ui-tests/radio.spec.ts` |
 | UI-25 | **BUG:** the client keeps the password in plain text **[W1]** | P0 | a browser session | Open `/home`; read whether `___kartina.tv.account` in localStorage has a non-empty `pass` (never its value) | It should not. Actually it does: the client stores the password and logs in again with it on every page load; the test stays green while it does | `ui-tests/client-security.spec.ts` (pinned) |
 | UI-26 | A rejected login shows a message | P2 | no session | Enter `not-a-login` / `x`, press Enter | POST `/login` 403; the banner «Ошибка 4: Неправильный абонемент или пароль…» shows | `ui-tests/login.spec.ts` |
-| UI-27 | **BUG:** a programme picked before the live stream starts stays paused **[W4]** | P2 | a past programme of the last day that can be told apart on the channel page | Open `/tv/channel/{id}/live`; click the programme's row before the live stream plays | It should play. Actually GET `…/archive/{starts_at}` (or `…/teleteka/…`) 200, the recording loads in full, but the video stays at 0 s; the test stays green while it does | `ui-tests/tv.spec.ts` (pinned) |
+| UI-27 | A programme picked before the live stream starts plays | P2 | a past programme of the last day that can be told apart on the channel page | Open `/tv/channel/{id}/live`; click the programme's row before the live stream plays | GET `…/archive/{starts_at}` (or `…/teleteka/…`) 200; the recording plays. (Bug W4 until client 4.0: it loaded but stayed paused) | `ui-tests/tv.spec.ts` |
 | UI-16 | Change the parental password in the settings | P2 | `V4_PROTECT_CODE` | `/settings/parent-control` form | — | — (excluded: the protect code could stay changed, as CLI-14) |
 | UI-17 | «Очистить историю поиска» in the settings | P2 | none | `/settings/additional-settings` | — | — (excluded: wipes the account's search history, as SRCH-17) |
 

@@ -7,6 +7,7 @@
 import 'dotenv/config';
 import { chromium } from '@playwright/test';
 import { isStaging, v4Login, v4Origin, v4Password, v4UiOrigin } from '../src/env.mjs';
+import { openLoginForm, useStagingClient } from '../src/webclient.mjs';
 
 /** Watched per title: entries under 90 s don't count. */
 const WATCH_SECONDS = 120;
@@ -16,7 +17,9 @@ if (!isStaging) throw new Error('playtest.kartina.tv talks to staging (rustvt.ka
 if (!v4Login || !v4Password) throw new Error('Set V4_LOGIN and V4_PASSWORD in .env');
 
 const browser = await chromium.launch();
-const page = await (await browser.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 720 } })).newPage();
+const context = await browser.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 720 } });
+await useStagingClient(context);
+const page = await context.newPage();
 await page.addLocatorHandler(page.locator('#cmpbox'), async (banner) => {
   await banner.locator('.cmpboxbtnno').click();
 });
@@ -82,7 +85,7 @@ async function seedChannels() {
 
 let failed = false;
 try {
-  await page.goto(`${v4UiOrigin}/login`);
+  await openLoginForm(page);
   await page.getByPlaceholder('Номер абонемента').fill(v4Login);
   await page.getByPlaceholder('Пароль').fill(v4Password);
   const login = page.waitForResponse((res) => res.url().endsWith('/api/v4/login') && res.request().method() === 'POST');

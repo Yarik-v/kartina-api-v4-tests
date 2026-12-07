@@ -59,9 +59,9 @@ issues* (passed, but hit a known API bug) and skips grouped by reason.
 - `tests/` — `account/`, `catalog/`, `interface/`, `other/`, as grouped in the docs.
   `tests/fixtures.ts` provides the clients and live data: ids are discovered, never
   hardcoded, and a test skips if the data it needs isn't live.
-- `ui-tests/` — browser tests of the web client at `playtest.kartina.tv`, which talks to
-  this API on staging; `ui-tests/fixtures.ts` gives each test `uiApi`, API v4 on the
-  browser's own session, to compare the UI with.
+- `ui-tests/` — browser tests of the web client at `playtest.kartina.tv`, switched to
+  this API on staging (`src/webclient.mjs`); `ui-tests/fixtures.ts` gives each test
+  `uiApi`, API v4 on the browser's own session, to compare the UI with.
 - `TEST_CASES.md` — the case catalog: ID, priority, expected result, the automating
   spec or why it's a gap.
 - `scripts/bug-report/` — builds `reports/`: each finding with its raw requests and
@@ -84,6 +84,13 @@ issues* (passed, but hit a known API bug) and skips grouped by reason.
    so the browser holds one session of its own (two with the API session, never more).
 
 ### Browser tests: what to know
+
+- Since 4.0 (27.11.2026) the client talks to **production** (`iptv12.kartina.tv`) unless
+  its local setting «Использовать staging бекенд (rustvt)» is on. Every browser context
+  turns it on before the client loads and aborts API requests to any other host
+  (`useStagingClient` in `src/webclient.mjs`), so a test can't drive production.
+- Without a session it opens anonymously, on the Free API. A direct `/login` goes to
+  `/home`: the form is behind the header's «Войти».
 
 - The client keeps the account's **password in plain text in localStorage**
   (`___kartina.tv.account`, field `pass`). So `tests/.auth/browser.json` holds it during

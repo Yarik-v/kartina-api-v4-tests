@@ -1,4 +1,4 @@
-import { expectResponse, recordKnownIssue } from '../src/assertions';
+import { expectResponse } from '../src/assertions';
 import type { V4ApiClient } from '../src/client';
 import type { CardList, ChannelCard, ChannelEpg, ChannelsList, EpgProgramme } from '../src/types';
 import { test, expect, hoverNavDropdown, openHome, openPage, secondsPlayed } from './fixtures';
@@ -39,7 +39,7 @@ function distinctProgrammes(epg: ChannelEpg): EpgProgramme[] {
  */
 async function playPastProgramme(page: Page, channelId: string, programme: EpgProgramme, source: 'teleteka' | 'archive'): Promise<void> {
   // As a viewer would: the channel's live stream is playing before a programme is
-  // picked (clicked earlier, the client loads the recording but leaves it paused: W4, UI-27).
+  // picked (picking one earlier is UI-27).
   await expect.poll(() => secondsPlayed(page), { message: 'the live stream started', timeout: 30_000 }).toBeGreaterThan(0);
   const row = channelRows(page).filter({ hasText: programme.title }).filter({ hasText: timeRange(programme) });
   const path = `/api/v4/channels/${channelId}/${source}/${programme.starts_at}`;
@@ -134,9 +134,8 @@ test.describe('TV', () => {
     await playPastProgramme(page, found!.channelId, found!.programme, 'archive');
   });
 
-  // Pinned: once a programme picked before the live stream starts plays, this fails;
-  // then flip it to the documented behaviour.
-  test('a past programme picked before the live stream starts stays paused (known client bug)', { tag: ['@UI-27', '@pinned'] }, async ({ page, uiApi }) => {
+  // Was bug W4 until client 4.0: the recording loaded but stayed paused.
+  test('a past programme picked before the live stream starts plays', { tag: '@UI-27' }, async ({ page, uiApi }) => {
     test.slow();
     await openHome(page);
     const found = await findPastProgramme(uiApi, () => true);
@@ -152,13 +151,6 @@ test.describe('TV', () => {
     await row.click();
     expect((await res).status(), `GET …/${programme.starts_at} of channel ${channelId}`).toBe(200);
     await page.waitForURL(new RegExp(`/tv/channel/${channelId}/(archive|teleteka)/${programme.starts_at}`));
-
-    // The recording loads in full (HAVE_ENOUGH_DATA) ...
-    const loaded = () => page.evaluate(() => Array.from(document.querySelectorAll('video')).some((v) => v.currentSrc !== '' && v.readyState === 4));
-    await expect.poll(loaded, { message: 'the recording loaded', timeout: 30_000 }).toBe(true);
-    // ... but doesn't start.
-    await page.waitForTimeout(10_000);
-    expect(await secondsPlayed(page), 'seconds of the recording played 10 s after it loaded').toBe(0);
-    recordKnownIssue(`webclient-recording-paused: a past programme picked on the channel page before the live stream starts loads but stays paused (channel ${channelId}, ${programme.starts_at})`);
+    await expect.poll(() => secondsPlayed(page), { message: 'seconds of the recording played', timeout: 30_000 }).toBeGreaterThan(2);
   });
 });
