@@ -1,4 +1,4 @@
-openapi: 3.2.0
+openapi: 3.2.1
 info:
   title: 'API documentation · Kartina.TV'
   version: 4.0.0
@@ -384,7 +384,7 @@ paths:
     get:
       operationId: getLastNewsBlock
       summary: 'Retrieve the "last news" teleteka block.'
-      description: "The latest teleteka newscast of each news channel over 24 hours (up to 20, newest\nfirst), as a channel-group block. `current_program` is the newscast: play it via\n`GET /channels/{id}/teleteka/{starts_at}`.\n"
+      description: "The latest teleteka newscast of each news channel over 24 hours (up to 20, newest\nfirst), as a channel-group block. `current_program` is the newscast; `play_url` plays\nits teleteka recording (`GET /channels/{id}/teleteka/{starts_at}`).\n"
       tags:
         - Blocks
       parameters:
@@ -421,7 +421,7 @@ paths:
                 type: small_list
                 count: 1
                 items:
-                  - { id: '6', kind: channel, title: 'Первый канал HD', images: { logo: 'https://imgcdnv2.kartina.stream/img/ui/channel-00006.png', background: 'https://imgcdnv2.kartina.stream/img/ui/epg-00006.png' }, playable: true, favorite: false, capabilities: { archive: true, timeshift: false }, access: { protected: false, hidden: false }, current_program: { starts_at: 1781766000, ends_at: 1781769600, title: Время, subtitle: 'Вечерний выпуск', category: Новости, genres: ['информационная программа'], age_rating: 16, image: 'https://imgcdnv2.kartina.stream/mw-epg-prod/epgservice/d2d26a2a-cd73-5e9b-8397-18c9bf35c796/9957423.jpeg?action=resize&width=400&height=225' }, play_url: /api/v4/channels/6/play, epg_url: /api/v4/channels/6/epg, favorite_url: /api/v4/channels/6/favorite }
+                  - { id: '6', kind: channel, title: 'Первый канал HD', images: { logo: 'https://imgcdnv2.kartina.stream/img/ui/channel-00006.png', background: 'https://imgcdnv2.kartina.stream/img/ui/epg-00006.png' }, playable: true, favorite: false, capabilities: { archive: true, timeshift: false }, access: { protected: false, hidden: false }, current_program: { starts_at: 1781766000, ends_at: 1781769600, title: Время, subtitle: 'Вечерний выпуск', category: Новости, genres: ['информационная программа'], age_rating: 16, image: 'https://imgcdnv2.kartina.stream/mw-epg-prod/epgservice/d2d26a2a-cd73-5e9b-8397-18c9bf35c796/9957423.jpeg?action=resize&width=400&height=225' }, play_url: /api/v4/channels/6/teleteka/1781766000, epg_url: /api/v4/channels/6/epg, favorite_url: /api/v4/channels/6/favorite }
           headers:
             ETag:
               $ref: '#/components/headers/etag'
@@ -562,7 +562,7 @@ paths:
                 count: 1
                 protected: false
                 items:
-                  - { id: '95', kind: radio, title: Авторадио, images: { logo: 'https://imgcdnv2.kartina.stream/img/ui/radio/95/logo_16x9.png?action=resize&width=250&height=140', background: 'https://imgcdnv2.kartina.stream/img/ui/radio/95/background_16x9.png?action=resize&width=1280&height=720' }, playable: true, favorite: false, capabilities: { archive: false, timeshift: false }, access: { protected: false, hidden: false }, play_url: /api/v4/channels/95/play, favorite_url: /api/v4/channels/95/favorite }
+                  - { id: '95', kind: radio, title: Авторадио, images: { logo: 'https://imgcdnv2.kartina.stream/img/ui/radio/95/logo_16x9.png?action=resize&width=250&height=140', background: 'https://imgcdnv2.kartina.stream/img/ui/radio/95/background_16x9.png?action=resize&width=1280&height=720' }, playable: true, favorite: false, capabilities: { archive: false, timeshift: false }, access: { protected: false, hidden: false }, play_url: /api/v4/channels/95/play }
           headers:
             X-Api-Version:
               $ref: '#/components/headers/apiVersion'
@@ -881,7 +881,7 @@ paths:
     get:
       operationId: playChannelArchive
       summary: 'Get a playable stream for a past programme of a channel.'
-      description: "Archive stream of the programme that started at `timestamp`. Requires\n`capabilities.archive`; never falls back to the teleteka. A protected channel requires\n`protect`.\n"
+      description: "Archive stream from `timestamp`. Requires `capabilities.archive`; never falls back to\nthe teleteka. A protected channel requires `protect`.\n"
       tags:
         - Channels
       parameters:
@@ -891,7 +891,7 @@ paths:
           name: timestamp
           in: path
           required: true
-          description: 'Programme start as reported by the EPG (`starts_at`, Unix time)'
+          description: 'Moment to play from, as the EPG `play_url` gives it (Unix time)'
           schema:
             type: integer
             minimum: 1
@@ -1657,7 +1657,7 @@ paths:
     get:
       operationId: getFavorites
       summary: "Retrieve the client's favorites across all services."
-      description: 'Favorites as cards, newest first, channels before VOD. Unwatchable channels and ivi/start titles are omitted.'
+      description: 'Favorites as cards, newest first, channels before VOD. Unwatchable channels, radio stations and ivi/start titles are omitted.'
       tags:
         - Favorites
       parameters:
@@ -1694,7 +1694,7 @@ paths:
     get:
       operationId: getFavoritesByService
       summary: "Retrieve the client's favorites of one service."
-      description: "Same as `GET /favorites`, for one service. Aliases: `tntpremier` → `premierone`,\n`film-ua` → `filmua`, `more-tv` → `moretv`.\n"
+      description: "Same as `GET /favorites`, for one service.\n"
       tags:
         - Favorites
       parameters:
@@ -1711,6 +1711,8 @@ paths:
               - mediateka
               - moretv
               - pamg
+              - iviru
+              - startru
               - premierone
               - souzmultru
               - kinopoiskru
@@ -1827,7 +1829,7 @@ paths:
     put:
       operationId: addChannelFavorite
       summary: 'Add a TV channel to the favorites.'
-      description: 'Idempotent: `200` if already a favorite.'
+      description: "Idempotent: `200` if already a favorite. Radio stations can't be favorites."
       tags:
         - Favorites
       parameters:
@@ -1854,6 +1856,24 @@ paths:
               $ref: '#/components/headers/apiServertime'
         '403':
           $ref: '#/components/responses/authRequired'
+        '404':
+          description: 'The channel is a radio station (`E_WRONG_ID`)'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/error'
+              example:
+                error:
+                  type: E_WRONG_ID
+                  code: 39
+                  message: 'Неверный ID'
+                  request_id: 019f36a1-2b40-7670-8f3a-7f50f19bb32e
+                  details: { title: null, description: 'Channel 95 is a radio station.' }
+          headers:
+            X-Api-Error-Code:
+              $ref: '#/components/headers/apiErrorCode'
+            X-Api-Error-Message:
+              $ref: '#/components/headers/apiErrorMessage'
     delete:
       operationId: removeChannelFavorite
       summary: 'Remove a TV channel from the favorites.'
@@ -3937,7 +3957,7 @@ components:
         play_url:
           type: string
           format: uri-reference
-          description: 'Live playback endpoint for the channel (`GET`)'
+          description: "Live playback endpoint for the channel (`GET`); in `GET /blocks/last-news`, the newscast's teleteka recording"
           example: /api/v4/channels/105/play
         epg_url:
           type: string
@@ -3986,7 +4006,7 @@ components:
             $ref: '#/components/schemas/radioCard'
     radioCard:
       type: object
-      description: 'A radio station as a block item: a `channelCard` without `current_program` and `epg_url`.'
+      description: 'A radio station as a block item: a `channelCard` without `current_program`, `epg_url` and `favorite_url`.'
       required:
         - id
         - kind
@@ -4022,7 +4042,7 @@ components:
                 - string
                 - 'null'
               format: uri
-              description: 'Station logo; 1:1 for mobile devices, 16:9 otherwise'
+              description: 'Station logo; 1:1 for mobile, web and electron devices, 16:9 otherwise'
               example: 'https://imgcdnv2.kartina.stream/img/ui/radio/95/logo_16x9.png?action=resize&width=250&height=140'
             background:
               type:
@@ -4036,7 +4056,7 @@ components:
           description: 'Whether the item can be played directly (currently always true)'
         favorite:
           type: boolean
-          description: 'In favorites; always false for protected stations'
+          description: "Always false; radio stations can't be favorites"
         capabilities:
           type: object
           required:
@@ -4068,11 +4088,6 @@ components:
           format: uri-reference
           description: 'Playback endpoint for the station (`GET`)'
           example: /api/v4/channels/95/play
-        favorite_url:
-          type: string
-          format: uri-reference
-          description: '`PUT` adds to favorites, `DELETE` removes; absent for protected stations'
-          example: /api/v4/channels/95/favorite
     currentProgram:
       type: object
       description: "The programme on air now (respecting the item's timeshift)."
@@ -5154,11 +5169,11 @@ components:
           description: 'Whether the programme has a teleteka recording'
         playable:
           type: boolean
-          description: "`play_url` can play now: always for the teleteka; for the archive once the\nprogramme has started and `capabilities.archive` is true.\n"
+          description: "`play_url` can play now: always for the teleteka; for the archive once the\nprogramme has started, `capabilities.archive` is true and the programme either\nstarts no earlier than the moment the client enabled catch-up or is still on air.\n"
         play_url:
           type: string
           format: uri-reference
-          description: "Playback endpoint (`GET`): the teleteka for recorded past programmes, the archive\notherwise. Always present; check `playable`.\n"
+          description: "Playback endpoint (`GET`): the teleteka for recorded past programmes, the archive\notherwise — from `starts_at`, or from the moment the client enabled catch-up for a\nprogramme on air that began before it. Always present; check `playable`.\n"
           example: /api/v4/channels/105/archive/1781766000
     channelsList:
       type: object
@@ -5924,7 +5939,6 @@ components:
           enum:
             - channel
             - playlist
-            - radio
           example: channel
         title:
           type: string
@@ -6185,7 +6199,7 @@ components:
           example: 'Выбор редакции Kartina.TV'
         type:
           type: string
-          description: 'Block type; `channel_group` only on TV and radio pages'
+          description: 'Block type; `channel_group` only on TV and radio pages; always `list` for `/blocks/watching-now`'
           enum:
             - channel_group
             - slider
