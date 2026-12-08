@@ -329,8 +329,8 @@ x-api-error-code: 11
       area: 'веб-клиент, localStorage',
       short: 'Пароль абонемента хранится в localStorage открытым текстом',
       title: 'Веб-клиент хранит пароль открытым текстом и входит с ним заново на каждой загрузке',
-      body: `<dt>Где</dt><dd><code>playtest.kartina.tv</code> (ver. 2.71.2), запись localStorage <code>___kartina.tv.account</code>.</dd>
-    <dt>Фактически</dt><dd>После входа клиент сохраняет в эту запись ответ <code>POST /login</code> вместе с полем <code>pass</code> — введённым паролем, открытым текстом (в бандле: <code>o.pass=a, o.ts=Date.now(), Qj(o)</code>). Вход клиент определяет по этой записи, а не по cookie, и на <b>каждой</b> загрузке страницы делает <code>POST /logout</code> и снова <code>POST /login</code> с сохранённым паролем (тот же serial, так что предыдущая сессия завершается).</dd>
+      body: `<dt>Где</dt><dd><code>playtest.kartina.tv</code> (ver. 4.0.9), запись localStorage <code>___kartina.tv.account</code>.</dd>
+    <dt>Фактически</dt><dd>После входа клиент сохраняет в эту запись ответ <code>POST /login</code> вместе с полем <code>pass</code> — введённым паролем, открытым текстом (в бандле: <code>o.pass=n, o.ts=Date.now(), tE(o)</code>). Вход клиент определяет по этой записи, а не по cookie, и на <b>каждой</b> загрузке страницы делает <code>POST /logout</code> и снова <code>POST /login</code> с сохранённым паролем (тот же serial, так что предыдущая сессия завершается).</dd>
     <dt>Почему важно</dt><dd>Любой скрипт на странице (XSS, расширение браузера, чужой компьютер) читает пароль абонемента — не временный токен, а постоянный пароль от всех устройств. Кроме того, каждая перезагрузка страницы — лишняя пара logout/login.</dd>
     <dt>Как исправить</dt><dd>Не хранить пароль: восстанавливать сессию по cookie <code>MW_SSID</code> (<code>GET /account</code>), а при её истечении просить войти заново.</dd>
     <dt>Автотест</dt><dd><code>ui-tests/client-security.spec.ts</code> › «the client keeps the account password in plain text in localStorage»: проверяет только наличие непустого <code>pass</code>, значение не читает; упадёт, когда исправят.</dd>`,
