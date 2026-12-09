@@ -162,12 +162,18 @@ export function formatRunError(error: TestError): string {
 
 /**
  * What a flaky test needs in a report: how many attempts it took and the first failed
- * attempt's error (its first line, ANSI stripped, cut at 200 characters).
+ * attempt's error: its first line, plus the Expected/Received lines when there are any
+ * (an assertion with its own message opens with that message alone). ANSI stripped, cut
+ * at 200 characters.
  */
 export function describeFlaky(test: TestCase): { attempts: number; firstError: string } {
   const failed = test.results.find((result) => result.status !== 'passed' && result.status !== 'skipped');
-  const message = stripVTControlCharacters(failed?.errors[0]?.message ?? '');
-  const firstError = (message.split('\n').find((line) => line.trim()) ?? '').trim();
+  const lines = stripVTControlCharacters(failed?.errors[0]?.message ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const details = lines.filter((line) => /^(Expected|Received)\b/.test(line)).slice(0, 2);
+  const firstError = lines.length ? [lines[0], ...details].join(' — ') : '';
   return { attempts: test.results.length, firstError: firstError.length > 200 ? `${firstError.slice(0, 200)}…` : firstError };
 }
 

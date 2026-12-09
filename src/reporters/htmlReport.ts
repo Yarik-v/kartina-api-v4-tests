@@ -59,7 +59,7 @@ export default class HtmlReporter implements Reporter {
           .map((test) => {
             const { attempts, firstError } = describeFlaky(test);
             return `
-    <div class="card card-known">
+    <div class="card card-flaky">
       <div class="card-title">↻ ${escapeHtml(test.titlePath().slice(1).join(' › '))}</div>
       <div class="card-loc">${escapeHtml(test.location.file)}:${test.location.line} · passed on attempt ${attempts}</div>
       ${firstError ? `<p>First failure: ${escapeHtml(firstError)}</p>` : ''}
@@ -149,6 +149,7 @@ export default class HtmlReporter implements Reporter {
   .stat-known .stat-num { color: #b06a00; }
   .card { background: white; border-left: 4px solid ${statusColor}; border-radius: 6px; padding: 14px 18px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
   .card-known { border-left-color: #b06a00; }
+  .card-flaky { border-left-color: #c9a227; }
   .section-title { font-size: 1.05em; margin: 24px 0 12px; color: #b06a00; }
   .card-title { font-weight: 600; margin-bottom: 4px; }
   .card-loc { color: #666; font-size: 0.85em; margin-bottom: 8px; font-family: monospace; }

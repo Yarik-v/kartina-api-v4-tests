@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HOST_LABELS, assertValidV4Host, v4Device, v4Host, v4Login, v4MutatingOnly, v4Origin, v4Password } from '../src/env.mjs';
+import { HOST_LABELS, assertValidV4Host, v4Device, v4Host, v4Login, v4MutatingOnly, v4Origin, v4Password, v4UiOrigin } from '../src/env.mjs';
 import { capture } from './bug-report/capture.mjs';
 import { caseResults } from './bug-report/cases.mjs';
 import { render } from './bug-report/render.mjs';
@@ -65,8 +65,28 @@ if (captured.out.d3Leftover) {
   console.warn(`⚠ DELETE /channels/${id}/favorite answered ${status}: channel ${id} «${title}» may have stayed in the subscriber's favorites. Remove it by hand.`);
 }
 
+/**
+ * The web client's version and its password-saving line (finding W1), read from the
+ * published bundle: both change with every client build. An unreadable bundle gives
+ * undefined, and the report words W1 without them.
+ */
+async function readWebClientFacts() {
+  try {
+    const html = await (await fetch(`${v4UiOrigin}/`)).text();
+    const bundle = html.match(/\/js\/app\.[\w-]+\.js/)?.[0];
+    if (!bundle) return {};
+    const code = await (await fetch(v4UiOrigin + bundle)).text();
+    return {
+      version: code.match(/"name":"kartina\.tv","version":"([\w.-]+)"/)?.[1],
+      passwordLine: code.match(/[\w$]+\.pass=[\w$]+,[\w$]+\.ts=Date\.now\(\),[\w$]+\([\w$]+\)/)?.[0],
+    };
+  } catch {
+    return {};
+  }
+}
+
 const hostLabel = HOST_LABELS[v4Host] ?? v4Host;
 const out = path.join(ROOT, 'reports', `${date}-api-v4-${hostLabel}.html`);
 mkdirSync(path.dirname(out), { recursive: true });
-writeFileSync(out, render({ capture: captured, cases, hostLabel: hostLabel[0].toUpperCase() + hostLabel.slice(1) }));
+writeFileSync(out, render({ capture: captured, cases, hostLabel: hostLabel[0].toUpperCase() + hostLabel.slice(1), webClient: await readWebClientFacts() }));
 console.log(`Wrote ${path.relative(ROOT, out)}: ${captured.log.length} exchanges, ${cases.all.length} cases`);

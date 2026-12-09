@@ -15,7 +15,7 @@ the case pins the current behavior so that a fix turns its test red (see README,
 and responses, in the report `npm run report:bugs` builds (`reports/<date>-api-v4-<env>.html`,
 not kept in git); the **[A1]**-style tags in this catalog are that report's IDs.
 
-**210 cases total, 187 automated, 23 gaps** (`—` in Automated); see "Remaining gaps"
+**211 cases total, 188 automated, 23 gaps** (`—` in Automated); see "Remaining gaps"
 at the end for the breakdown. Of the automated ones, 12 run only when their
 precondition holds: 9 need `V4_PROTECT_CODE` and 1 `V4_ADMIN_CREATED_ACCOUNT` (both
 set for the account in use, so they run), 2 need live data that isn't always there (they skip themselves otherwise; as of
@@ -268,7 +268,7 @@ table). The ~15 cases that pin a known bug are also tagged `@pinned`.
 | BLK-23 | Radio stations are never favorites | P1 | none | Inspect the radio group's items | `favorite == false`; no `favorite_url` | `tests/interface/blocks.spec.ts` |
 | BLK-24 | `last-news` plays the teleteka recording | P1 | a newscast in the teleteka | GET `/blocks/last-news` | Each item's `play_url` is `/channels/{id}/teleteka/{current_program.starts_at}`; the first unprotected one answers 200 | `tests/interface/blocks.spec.ts` |
 | BLK-25 | `watching-now` is a `list` block | P2 | none | GET `/blocks/watching-now` | `type == "list"` | `tests/interface/blocks.spec.ts` |
-| BLK-26 | `watching-now` title and type overrides | P2 | none | GET `/blocks/watching-now?title=…&type=carousel` | 200; the block carries that `title` and `type`, the same `id`, `count == items.length` | `tests/interface/blocks.spec.ts` |
+| BLK-26 | `watching-now` title and type overrides | P2 | none | GET `/blocks/watching-now?title=…&type=carousel` | 200; the block carries that `title` and `type`, the same `id` and the same items as without them, `count == items.length` | `tests/interface/blocks.spec.ts` |
 
 ## 4. Other — `/servertime`, `/screensaver`, `/speedtest`
 
