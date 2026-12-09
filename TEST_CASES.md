@@ -268,6 +268,7 @@ table). The ~15 cases that pin a known bug are also tagged `@pinned`.
 | BLK-23 | Radio stations are never favorites | P1 | none | Inspect the radio group's items | `favorite == false`; no `favorite_url` | `tests/interface/blocks.spec.ts` |
 | BLK-24 | `last-news` plays the teleteka recording | P1 | a newscast in the teleteka | GET `/blocks/last-news` | Each item's `play_url` is `/channels/{id}/teleteka/{current_program.starts_at}`; the first unprotected one answers 200 | `tests/interface/blocks.spec.ts` |
 | BLK-25 | `watching-now` is a `list` block | P2 | none | GET `/blocks/watching-now` | `type == "list"` | `tests/interface/blocks.spec.ts` |
+| BLK-26 | `watching-now` title and type overrides | P2 | none | GET `/blocks/watching-now?title=…&type=carousel` | 200; the block carries that `title` and `type`, the same `id`, `count == items.length` | `tests/interface/blocks.spec.ts` |
 
 ## 4. Other — `/servertime`, `/screensaver`, `/speedtest`
 

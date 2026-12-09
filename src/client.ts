@@ -309,8 +309,8 @@ export class V4ApiClient {
     return this.request.get(`blocks/playback/${seg(origin)}`, { params });
   }
 
-  getWatchingNowBlock(): Promise<APIResponse> {
-    return this.request.get('blocks/watching-now');
+  getWatchingNowBlock(params?: Query): Promise<APIResponse> {
+    return this.request.get('blocks/watching-now', { params });
   }
 
   getRecommendationsBlock(): Promise<APIResponse> {

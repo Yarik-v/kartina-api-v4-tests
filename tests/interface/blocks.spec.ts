@@ -148,6 +148,20 @@ test.describe('personal blocks', () => {
     expect(body.type).toBe('list');
   });
 
+  test('watching-now takes its title and type from the query', { tag: '@BLK-26' }, async ({ api }) => {
+    // Both are overrides: they change the block's header only, not what is in it.
+    const plain = await expectResponse<Block>(await api.getWatchingNowBlock(), 'getWatchingNowBlock', 200);
+    const custom = await expectResponse<Block>(
+      await api.getWatchingNowBlock({ title: 'Playwright title', type: 'carousel' }),
+      'getWatchingNowBlock',
+      200,
+    );
+    expect(custom.title).toBe('Playwright title');
+    expect(custom.type).toBe('carousel');
+    expect(custom.id).toBe(plain.id);
+    expect(custom.count).toBe(custom.items.length);
+  });
+
   test('last-news plays each newscast through its teleteka recording', { tag: '@BLK-24' }, async ({ api }) => {
     const body = await expectResponse<CardList<ChannelCard & { current_program?: { starts_at: number } }>>(
       await api.getLastNewsBlock(),
