@@ -421,7 +421,7 @@ paths:
                 type: small_list
                 count: 1
                 items:
-                  - { id: '6', kind: channel, title: 'Первый канал HD', images: { logo: 'https://imgcdnv2.kartina.stream/img/ui/channel-00006.png', background: 'https://imgcdnv2.kartina.stream/img/ui/epg-00006.png' }, playable: true, favorite: false, capabilities: { archive: true, timeshift: false }, access: { protected: false, hidden: false }, current_program: { starts_at: 1781766000, ends_at: 1781769600, title: Время, subtitle: 'Вечерний выпуск', category: Новости, genres: ['информационная программа'], age_rating: 16, image: 'https://imgcdnv2.kartina.stream/mw-epg-prod/epgservice/d2d26a2a-cd73-5e9b-8397-18c9bf35c796/9957423.jpeg?action=resize&width=400&height=225' }, play_url: /api/v4/channels/6/teleteka/1781766000, epg_url: /api/v4/channels/6/epg, favorite_url: /api/v4/channels/6/favorite }
+                  - { id: '6', kind: channel, title: 'Первый канал HD', images: { logo: 'https://imgcdnv2.kartina.stream/img/ui/channel-00006.png', background: 'https://imgcdnv2.kartina.stream/img/ui/epg-00006.png' }, playable: true, favorite: false, capabilities: { archive: true, timeshift: false }, access: { protected: false, hidden: false }, current_program: { starts_at: 1781766000, ends_at: 1781769600, title: Время, subtitle: 'Вечерний выпуск', category: Новости, genres: ['информационная программа'], age_rating: 16, image: 'https://imgcdnv2.kartina.stream/mw-epg-prod/epgservice/d2d26a2a-cd73-5e9b-8397-18c9bf35c796/9957423.jpeg?action=resize&width=400&height=225', teleteka: true }, play_url: /api/v4/channels/6/teleteka/1781766000, epg_url: /api/v4/channels/6/epg, favorite_url: /api/v4/channels/6/favorite }
           headers:
             ETag:
               $ref: '#/components/headers/etag'
@@ -4143,6 +4143,10 @@ components:
             - 'null'
           format: uri
           description: 'Programme artwork'
+        teleteka:
+          type: boolean
+          const: true
+          description: "Only in `GET /blocks/last-news`: the programme is a teleteka recording, played by the card's `play_url`"
     block:
       type: object
       description: 'A collections-page block with its items.'
