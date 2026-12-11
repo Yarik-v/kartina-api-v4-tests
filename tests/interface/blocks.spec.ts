@@ -137,8 +137,19 @@ test.describe('personal blocks', () => {
     ['getLastNewsBlock', 'getLastNewsBlock'],
   ] as const) {
     test(`${operationId} matches its schema and counts its own items`, { tag: '@BLK-15' }, async ({ api }) => {
-      const body = await expectResponse<CardList<unknown>>(await api[call](), operationId, 200);
+      const body = await expectResponse<CardList<{ id: string; current_program?: { teleteka?: boolean } | null }>>(
+        await api[call](),
+        operationId,
+        200,
+      );
       expect(body.count).toBe(body.items.length);
+      // `current_program.teleteka` is documented for last-news only, where it is always `true`
+      // (the newscast is a recording); no other block carries it.
+      for (const item of body.items) {
+        const teleteka = item.current_program?.teleteka;
+        if (operationId === 'getLastNewsBlock') expect(teleteka, `channel ${item.id}`).toBe(true);
+        else expect(teleteka, `item ${item.id}`).toBeUndefined();
+      }
     });
   }
 

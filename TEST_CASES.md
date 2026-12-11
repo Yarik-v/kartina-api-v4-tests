@@ -257,7 +257,7 @@ table). The ~15 cases that pin a known bug are also tagged `@pinned`.
 | BLK-12 | Playback block of a VOD service | P1 | none | GET `/blocks/playback/premierone` | Only that service's titles | `tests/interface/blocks.spec.ts` |
 | BLK-13 | Unknown playback origin | P2 | none | GET `/blocks/playback/playwright-no-such-origin` | 404 | `tests/interface/blocks.spec.ts` |
 | BLK-14 | Playback block rules | P2 | controlled viewing history | Watch under 90 s, past 95 %, finish an episode, wait 14 days | Short and nearly-finished entries skipped; a finished episode yields the next; nothing older than 14 days | — (needs real viewing) |
-| BLK-15 | Personal blocks (×4) | P1 | none | GET `/blocks/watching-now`, `/recommendations`, `/client-channels`, `/last-news` | 200; schema; `count == items.length` | `tests/interface/blocks.spec.ts` |
+| BLK-15 | Personal blocks (×4) | P1 | none | GET `/blocks/watching-now`, `/recommendations`, `/client-channels`, `/last-news` | 200; schema; `count == items.length`; `current_program.teleteka` is `true` on every last-news card and absent from the other three blocks | `tests/interface/blocks.spec.ts` |
 | BLK-16 | Watching-now size | P2 | none | GET `/blocks/watching-now` | At most 25 titles | `tests/interface/blocks.spec.ts` |
 | BLK-17 | Client-channels size | P2 | none | GET `/blocks/client-channels` | At most 20 channels | `tests/interface/blocks.spec.ts` |
 | BLK-18 | TV channel groups | P0 | none | GET each `/pages/tv/channel-groups/{id}` | 200; `id` matches; `count == items.length` == the TV page's count for it | `tests/interface/blocks.spec.ts` |
