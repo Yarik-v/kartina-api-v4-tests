@@ -50,11 +50,13 @@ test.describe('GET /search/services', () => {
   test('the epg_url of a TV-guide title opens the guide with just the airings it lists', { tag: '@SRCH-18' }, async ({ api }) => {
     // `epg_url` is the channel guide filtered to the title, with `relevant`: the start times of
     // the matched airings (up to 50). The guide returns only those.
-    const found = await expectResponse<Omit<SearchResults, 'items'> & { items: { service: string; epg_url?: string }[] }>(
+    const found = await expectResponse<Omit<SearchResults, 'items'> & { items: { service: string; playable: boolean; epg_url?: string }[] }>(
       await api.searchServices({ query: 'новости', with_epg: true, limit: 20 }),
       'searchServices',
       200,
     );
+    // A TV-guide title without `epg_url` has no airing to play.
+    for (const i of found.items.filter((i) => i.service === 'epg' && !i.epg_url)) expect(i.playable, `${i.service} hit without epg_url`).toBe(false);
     const item = found.items.find((i) => i.service === 'epg' && i.epg_url);
     test.skip(!item, 'The search found no TV-guide title for «новости»');
     const url = new URL(item!.epg_url!, 'https://staging.invalid');
@@ -70,6 +72,8 @@ test.describe('GET /search/services', () => {
       expect(relevant, `${p.title} at ${p.starts_at} is one of the listed airings`).toContain(p.starts_at);
       expect(p.title_id, `${p.title} at ${p.starts_at}`).toBe(titleId);
     }
+    // `playable` of the hit says whether any of those airings can be played now.
+    expect(item!.playable, 'playable of the hit').toBe(guide.items.some((p) => p.playable));
   });
 
   test('sort=-year orders the results newest first', { tag: '@SRCH-05' }, async ({ api }) => {

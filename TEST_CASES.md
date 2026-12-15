@@ -217,7 +217,7 @@ table). The ~15 cases that pin a known bug are also tagged `@pinned`.
 | SRCH-15 | Record without a query | P2 | none | POST `{}` | 400 | — (excluded: a request the server stored by mistake could only be undone by clearing the whole history; see SRCH-16) |
 | SRCH-16 | Record a new query / a blank one | P2 | none | POST a new query; POST `"   "` | New one on top; blank one 400 | — (excluded: a stored entry can only be undone by clearing the whole history) |
 | SRCH-17 | Clear the history | P2 | none | DELETE `/search/history` | 204; empty history | — (excluded: wipes the account's history) |
-| SRCH-18 | `epg_url` of a TV-guide title | P2 | a TV-guide title found by `with_epg` | Search `новости` with `with_epg=true`, follow the result's `epg_url` | 200 guide; every airing is one of the `relevant` start times of the link and of its `title_id` | `tests/catalog/search.spec.ts` |
+| SRCH-18 | `epg_url` of a TV-guide title | P2 | a TV-guide title found by `with_epg` | Search `новости` with `with_epg=true`, follow the result's `epg_url` | 200 guide; every airing is one of the `relevant` start times of the link and of its `title_id`; the hit's `playable` is true exactly when one of those airings is playable (false for a hit without `epg_url`) | `tests/catalog/search.spec.ts` |
 
 ### 2.5 Services — `/services`, credentials, pages
 
