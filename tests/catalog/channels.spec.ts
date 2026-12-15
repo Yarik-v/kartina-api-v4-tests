@@ -78,11 +78,12 @@ test.describe('GET /channels/{id}/epg', () => {
   test('title_id narrows the guide to the airings of that title', { tag: '@CH-09' }, async ({ api, channels }) => {
     const channel = playableChannel(channels)!;
     const epg = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { from: now() - DAY, to: now() }), 'getChannelEpg', 200);
-    const programme = epg.items[0];
-    test.skip(!programme, `Channel ${channel.id} has no programme in the last day`);
-    const body = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { title_id: programme.title_id! }), 'getChannelEpg', 200);
-    expect(body.items.map((p) => p.starts_at), `airings of title ${programme.title_id}`).toContain(programme.starts_at);
-    for (const p of body.items) expect(p.title_id, `${p.title} at ${p.starts_at}`).toBe(programme.title_id);
+    // Placeholder programmes («Программа передач отсутствует.») have no title_id.
+    const programme = epg.items.find((p) => p.title_id != null);
+    test.skip(!programme, `Channel ${channel.id} has no titled programme in the last day`);
+    const body = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { title_id: programme!.title_id! }), 'getChannelEpg', 200);
+    expect(body.items.map((p) => p.starts_at), `airings of title ${programme!.title_id}`).toContain(programme!.starts_at);
+    for (const p of body.items) expect(p.title_id, `${p.title} at ${p.starts_at}`).toBe(programme!.title_id);
   });
 
   test('timeshift keeps the real broadcast times', { tag: '@CH-09' }, async ({ api, channels }) => {
