@@ -804,6 +804,8 @@ paths:
           description: "Timeshift in hours; defaults to the client's channel variant"
           schema:
             type: integer
+            minimum: 0
+            maximum: 12
         -
           name: title_id
           in: query
@@ -811,6 +813,15 @@ paths:
           description: 'Return only the airings of this title'
           schema:
             type: integer
+        -
+          name: relevant
+          in: query
+          required: false
+          description: "Comma-separated `starts_at` values (as in Search's `epg_url`): return only these\nairings, the episodes first in season/episode order, the rest in the listed order;\nunknown values are skipped\n"
+          schema:
+            type: string
+            pattern: '^[1-9]\d{0,9}(,[1-9]\d{0,9})*$'
+          example: '1785225600,1785139200'
         -
           $ref: '#/components/parameters/ifNoneMatch'
       responses:
@@ -836,7 +847,7 @@ paths:
                   favorite_url: /api/v4/channels/105/favorite
                 count: 1
                 items:
-                  - { starts_at: 1781766000, ends_at: 1781769600, title: Время, title_id: 245079, subtitle: null, description: 'Информационная программа о событиях в стране и мире.', category: Новости, genres: ['информационная программа'], season: null, episode: null, part: null, countries: [Россия], year: null, age_rating: 16, ratings: { kinopoisk: null, imdb: null }, image: 'https://imgcdnv2.kartina.stream/mw-epg-prod/epgservice/d2d26a2a-cd73-5e9b-8397-18c9bf35c796/9957423.jpeg?action=resize&width=400&height=225', teleteka: true, playable: true, play_url: /api/v4/channels/105/teleteka/1781766000 }
+                  - { starts_at: 1781766000, ends_at: 1781769600, title: Время, title_id: 245079, subtitle: null, description: 'Информационная программа о событиях в стране и мире.', category: Новости, genres: ['информационная программа'], season: null, episode: null, part: null, countries: [Россия], year: null, age_rating: 16, ratings: { kinopoisk: null, imdb: null }, image: 'https://imgcdnv2.kartina.stream/mw-epg-prod/epgservice/d2d26a2a-cd73-5e9b-8397-18c9bf35c796/9957423.jpeg?action=resize&width=400&height=225', teleteka: true, playable: true, play_url: /api/v4/channels/105/teleteka/1781766000, blue_button: '/api/v4/channels/105/epg?title_id=245079' }
           headers:
             ETag:
               $ref: '#/components/headers/etag'
@@ -1039,7 +1050,7 @@ paths:
                 properties:
                   login: { type: integer, description: 'Client login code', example: 7704638 }
                   expire_at: { type: integer, description: 'Contract expiration Unix timestamp', example: 1798149600 }
-                  packet: { type: object, required: [id, title, type, share_links], additionalProperties: false, properties: { id: { type: integer, description: 'Packet ID', example: 269 }, title: { type: string, description: 'Packet name', example: 'VIP ПАКЕТ(*ПОЛНЫЙ*)' }, type: { type: string, description: 'Packet type slug', example: vip }, share_links: { type: [string, 'null'], description: 'Sharing-link path; null unless the packet is Premium', example: null } } }
+                  packet: { type: object, required: [id, title, type, share_links], additionalProperties: false, properties: { id: { type: integer, description: 'Packet ID', example: 269 }, title: { type: string, description: 'Packet name', example: 'VIP ПАКЕТ(*ПОЛНЫЙ*)' }, type: { type: string, description: 'Packet type slug', example: vip }, share_links: { type: [string, 'null'], description: 'Sharing-link path; null unless the packet allows sharing', example: null } } }
                   security: { type: string, description: 'Current session ID (MW_SSID)', example: 1937db2ff2caa35bf92975f0d795fa0e }
                   services: { type: string, description: 'Services endpoint path', example: /api/v4/services }
                   settings: { type: string, description: 'Settings endpoint path', example: /api/v4/settings }
@@ -1047,6 +1058,10 @@ paths:
                   registration_prompt: { $ref: '#/components/schemas/registrationPrompt' }
                   mirror: { type: string, description: 'Alternative server by geo-location; only with geo-routing', example: alt.kartina.tv }
           headers:
+            X-Token:
+              schema:
+                type: string
+              description: 'Encrypted token containing login, expire, IP, and serial'
             X-Api-Version:
               $ref: '#/components/headers/apiVersion'
             X-Api-Messages:
@@ -5179,6 +5194,11 @@ components:
           format: uri-reference
           description: "Playback endpoint (`GET`): the teleteka for recorded past programmes, the archive\notherwise — from `starts_at`, or from the moment the client enabled catch-up for a\nprogramme on air that began before it. Always present; check `playable`.\n"
           example: /api/v4/channels/105/archive/1781766000
+        blue_button:
+          type: string
+          format: uri-reference
+          description: "Every airing of this title: this guide filtered by `title_id` (`GET`). Absent without\na `title_id` or when the request already filters by `title_id`.\n"
+          example: '/api/v4/channels/105/epg?title_id=245079'
     channelsList:
       type: object
       description: 'Every channel the client can watch, as one flat list in TV-page order.'
@@ -6655,7 +6675,7 @@ components:
         epg_url:
           type: string
           format: uri-reference
-          description: "The channel guide filtered to this title (`GET`); absent without a channel.\n`relevant` lists up to 50 start times of matched airings, most relevant first\n(a client hint; the guide ignores it).\n"
+          description: "The channel guide filtered to this title (`GET`); absent without a channel.\n`relevant` lists up to 50 start times of matched airings, most relevant first:\nthe guide returns only those.\n"
           example: '/api/v4/channels/105/epg?title_id=245079&relevant=1785225600,1785139200'
     login:
       type: string
