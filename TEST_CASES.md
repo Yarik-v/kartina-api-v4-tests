@@ -15,7 +15,7 @@ the case pins the current behavior so that a fix turns its test red (see README,
 and responses, in the report `npm run report:bugs` builds (`reports/<date>-api-v4-<env>.html`,
 not kept in git); the **[A1]**-style tags in this catalog are that report's IDs.
 
-**211 cases total, 188 automated, 23 gaps** (`—` in Automated); see "Remaining gaps"
+**215 cases total, 192 automated, 23 gaps** (`—` in Automated); see "Remaining gaps"
 at the end for the breakdown. Of the automated ones, 12 run only when their
 precondition holds: 9 need `V4_PROTECT_CODE` and 1 `V4_ADMIN_CREATED_ACCOUNT` (both
 set for the account in use, so they run), 2 need live data that isn't always there (they skip themselves otherwise; as of
@@ -160,6 +160,9 @@ table). The ~15 cases that pin a known bug are also tagged `@pinned`.
 | CH-24 | Hide, list, unhide, reset | P1 | `V4_PROTECT_CODE`; the account hides nothing yet | PUT hidden (twice), GET `/channels`, GET `?show=1&protect=`, DELETE `…/hidden`, hide again, DELETE `/channels/hidden` | 204 each (idempotent); gone from the plain list; listed with `access.hidden` under `show=1`; back after unhide and after the reset | `tests/catalog/channels.spec.ts` (needs `V4_PROTECT_CODE`) |
 | CH-25 | A programme on air plays from the archive | P1 | an unprotected archive channel with a programme on air | EPG of the last day; GET the on-air programme's `play_url` | `playable`; `play_url` is `…/archive/{ts}` with `starts_at ≤ ts < ends_at` (`ts` is the moment the client enabled catch-up when that's later than the start); 200; stream | `tests/catalog/channels.spec.ts` |
 | CH-26 | A programme that has not started isn't playable | P2 | an unprotected archive channel | EPG of the next day | Every programme with `starts_at` in the future has `playable == false` | `tests/catalog/channels.spec.ts` |
+| CH-27 | EPG `timeshift` range | P2 | none | GET `…/epg?timeshift=0`, `12`, `-1`, `13`, `x` | 0 and 12: 200. The rest: 400 `E_NEED_PARAM` (documented `minimum: 0`, `maximum: 12`) | `tests/catalog/channels.spec.ts` |
+| CH-28 | EPG `blue_button` | P2 | none | GET `…/epg` around now, then `…/epg?title_id={id}` | A titled programme links to `/api/v4/channels/{id}/epg?title_id={title_id}`; one without a title has no `blue_button`; in a guide filtered by `title_id` none has it | `tests/catalog/channels.spec.ts` |
+| CH-29 | EPG `relevant` | P2 | 3 programmes around now that are not episodes | GET `…/epg?relevant=a,b,c`, with an unknown start time, with `abc`, `0,1`, empty | Only the listed airings, in the listed order; an unknown one skipped; a malformed value: 400 `E_NEED_PARAM` | `tests/catalog/channels.spec.ts` |
 
 ### 2.2 Content — `/content/{service}/{id}` and its playback
 
@@ -214,6 +217,7 @@ table). The ~15 cases that pin a known bug are also tagged `@pinned`.
 | SRCH-15 | Record without a query | P2 | none | POST `{}` | 400 | — (excluded: a request the server stored by mistake could only be undone by clearing the whole history; see SRCH-16) |
 | SRCH-16 | Record a new query / a blank one | P2 | none | POST a new query; POST `"   "` | New one on top; blank one 400 | — (excluded: a stored entry can only be undone by clearing the whole history) |
 | SRCH-17 | Clear the history | P2 | none | DELETE `/search/history` | 204; empty history | — (excluded: wipes the account's history) |
+| SRCH-18 | `epg_url` of a TV-guide title | P2 | a TV-guide title found by `with_epg` | Search `новости` with `with_epg=true`, follow the result's `epg_url` | 200 guide; every airing is one of the `relevant` start times of the link and of its `title_id` | `tests/catalog/search.spec.ts` |
 
 ### 2.5 Services — `/services`, credentials, pages
 

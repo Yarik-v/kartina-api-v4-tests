@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures';
 import { expectError, expectKnownIssue, expectResponse, recordKnownIssue } from '../../src/assertions';
 import { apiPath } from '../../src/client';
-import type { SearchFacets, SearchHistory, SearchResults } from '../../src/types';
+import type { ChannelEpg, SearchFacets, SearchHistory, SearchResults } from '../../src/types';
 
 /** Search results with the card fields the filters act on. */
 type FilterResults = Omit<SearchResults, 'items'> & {
@@ -45,6 +45,31 @@ test.describe('GET /search/services', () => {
 
   test('with_epg adds TV-guide titles to the search', { tag: '@SRCH-04' }, async ({ api }) => {
     await expectResponse(await api.searchServices({ query: QUERY, with_epg: true, limit: 5 }), 'searchServices', 200);
+  });
+
+  test('the epg_url of a TV-guide title opens the guide with just the airings it lists', { tag: '@SRCH-18' }, async ({ api }) => {
+    // `epg_url` is the channel guide filtered to the title, with `relevant`: the start times of
+    // the matched airings (up to 50). The guide returns only those.
+    const found = await expectResponse<Omit<SearchResults, 'items'> & { items: { service: string; epg_url?: string }[] }>(
+      await api.searchServices({ query: 'новости', with_epg: true, limit: 20 }),
+      'searchServices',
+      200,
+    );
+    const item = found.items.find((i) => i.service === 'epg' && i.epg_url);
+    test.skip(!item, 'The search found no TV-guide title for «новости»');
+    const url = new URL(item!.epg_url!, 'https://staging.invalid');
+    const titleId = Number(url.searchParams.get('title_id'));
+    const relevant = (url.searchParams.get('relevant') ?? '').split(',').map(Number);
+    expect(titleId, 'title_id of epg_url').toBeGreaterThan(0);
+    expect(relevant.length, 'airings listed in relevant').toBeGreaterThan(0);
+    expect(relevant.length, 'relevant lists at most 50 airings').toBeLessThanOrEqual(50);
+
+    const guide = await expectResponse<ChannelEpg>(await api.raw('GET', apiPath(`${url.pathname}${url.search}`)), 'getChannelEpg', 200);
+    expect(guide.items.length, 'airings in the guide').toBeGreaterThan(0);
+    for (const p of guide.items) {
+      expect(relevant, `${p.title} at ${p.starts_at} is one of the listed airings`).toContain(p.starts_at);
+      expect(p.title_id, `${p.title} at ${p.starts_at}`).toBe(titleId);
+    }
   });
 
   test('sort=-year orders the results newest first', { tag: '@SRCH-05' }, async ({ api }) => {

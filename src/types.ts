@@ -84,10 +84,13 @@ export interface EpgProgramme {
   starts_at: number;
   ends_at: number;
   title: string;
-  title_id: number;
+  title_id: number | null;
+  season?: number | null;
+  episode?: number | null;
   teleteka: boolean;
   playable: boolean;
   play_url: string;
+  blue_button?: string;
 }
 
 export interface ChannelEpg {

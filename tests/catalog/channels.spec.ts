@@ -80,7 +80,7 @@ test.describe('GET /channels/{id}/epg', () => {
     const epg = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { from: now() - DAY, to: now() }), 'getChannelEpg', 200);
     const programme = epg.items[0];
     test.skip(!programme, `Channel ${channel.id} has no programme in the last day`);
-    const body = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { title_id: programme.title_id }), 'getChannelEpg', 200);
+    const body = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { title_id: programme.title_id! }), 'getChannelEpg', 200);
     expect(body.items.map((p) => p.starts_at), `airings of title ${programme.title_id}`).toContain(programme.starts_at);
     for (const p of body.items) expect(p.title_id, `${p.title} at ${p.starts_at}`).toBe(programme.title_id);
   });
@@ -98,6 +98,54 @@ test.describe('GET /channels/{id}/epg', () => {
     expect(middle.length, 'programmes in the middle of the window').toBeGreaterThan(0);
     const shiftedKeys = new Set(shifted.items.map(key));
     expect(middle.map(key).filter((k) => !shiftedKeys.has(k)), 'programmes moved or missing with timeshift=3').toEqual([]);
+  });
+
+  test('timeshift takes 0 to 12 hours, anything else answers 400 E_NEED_PARAM', { tag: '@CH-27' }, async ({ api, channels }) => {
+    const channel = playableChannel(channels)!;
+    for (const timeshift of [0, 12]) {
+      await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { timeshift }), 'getChannelEpg', 200);
+    }
+    for (const timeshift of [-1, 13, 'x']) {
+      await expectError(await api.getChannelEpg(channel.id, { timeshift }), 'getChannelEpg', 400, 'E_NEED_PARAM');
+    }
+  });
+
+  test('a programme with a title links to every airing of that title through blue_button', { tag: '@CH-28' }, async ({ api, channels }) => {
+    const channel = playableChannel(channels)!;
+    const at = now();
+    const body = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { from: at - DAY, to: at + DAY }), 'getChannelEpg', 200);
+    const titled = body.items.filter((p) => p.title_id != null);
+    test.skip(titled.length === 0, `Channel ${channel.id} has no titled programme around now`);
+    for (const p of body.items) {
+      if (p.title_id == null) expect(p.blue_button, `${p.title} at ${p.starts_at} has no title`).toBeUndefined();
+      else expect(p.blue_button, `${p.title} at ${p.starts_at}`).toBe(`/api/v4/channels/${channel.id}/epg?title_id=${p.title_id}`);
+    }
+
+    // The link answers with the title's airings, and those no longer link to themselves.
+    const airings = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { title_id: titled[0].title_id! }), 'getChannelEpg', 200);
+    expect(airings.items.map((p) => p.starts_at)).toContain(titled[0].starts_at);
+    for (const p of airings.items) expect(p.blue_button, `${p.title} at ${p.starts_at} in a guide filtered by title_id`).toBeUndefined();
+  });
+
+  test('relevant returns only the listed airings, in the listed order, and skips unknown ones', { tag: '@CH-29' }, async ({ api, channels }) => {
+    const channel = playableChannel(channels)!;
+    const at = now();
+    const body = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { from: at - DAY, to: at + DAY }), 'getChannelEpg', 200);
+    // Episodes come first in season/episode order, so pick programmes that are not episodes.
+    const plain = body.items.filter((p) => p.title_id != null && p.season == null && p.episode == null).map((p) => p.starts_at);
+    test.skip(plain.length < 3, `Channel ${channel.id} has fewer than 3 programmes that are not episodes around now`);
+    const listed = [plain[2], plain[0], plain[1]];
+
+    const some = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { relevant: listed.join(',') }), 'getChannelEpg', 200);
+    expect(some.items.map((p) => p.starts_at)).toEqual(listed);
+    expect(some.count).toBe(listed.length);
+
+    const unknown = await expectResponse<ChannelEpg>(await api.getChannelEpg(channel.id, { relevant: `${listed[0]},999999999` }), 'getChannelEpg', 200);
+    expect(unknown.items.map((p) => p.starts_at)).toEqual([listed[0]]);
+
+    for (const relevant of ['abc', '0,1', '']) {
+      await expectError(await api.getChannelEpg(channel.id, { relevant }), 'getChannelEpg', 400, 'E_NEED_PARAM');
+    }
   });
 
   test('a non-numeric id answers 404', { tag: '@CH-07' }, async ({ api }) => {
