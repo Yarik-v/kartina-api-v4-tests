@@ -2576,7 +2576,7 @@ paths:
     get:
       operationId: searchServices
       summary: "Search across the client's services."
-      description: "Searches the client's subscribed VOD services; add the TV guide with `with_epg` or\n`epg` in `service`. Unsubscribed services are ignored, unknown ones yield `400`.\n\nEPG hits are TV-guide titles: not playable, their airings are behind `epg_url`.\n"
+      description: "Searches the client's subscribed VOD services; add the TV guide with `with_epg` or\n`epg` in `service`. Unsubscribed services are ignored, unknown ones yield `400`.\n\nEPG hits are TV-guide titles: their airings are behind `epg_url`, `playable` tells whether\nany of them can be played now.\n"
       tags:
         - Search
       parameters:
@@ -2700,7 +2700,7 @@ paths:
                 count: 2
                 items:
                   - { id: 6a0188bc9e35a34e3a098ec7, kind: series, service: mediateka, title: Простоквашино, description: 'Родители не разрешают мальчику по прозвищу Дядя Фёдор заводить животных, и он вместе с говорящим котом Матроскиным и псом Шариком бежит из дома в деревню Простоквашино.', year: '2025', genres: [Приключения, Семейный], runtime: 5302, age_rating: 6, ratings: { kinopoisk: 6.8, imdb: null }, images: { poster: 'https://imgcdnv2.kartina.stream/mw-epg-prod/epgservice/d2d26a2a-cd73-5e9b-8397-18c9bf35c796/9957420.jpeg?action=resize&width=220&height=330', landscape: 'https://imgcdnv2.kartina.stream/mw-epg-prod/epgservice/d2d26a2a-cd73-5e9b-8397-18c9bf35c796/9957423.jpeg?action=resize&width=400&height=225' }, playable: true, favorite: false, progress: null, details_url: /api/v4/content/mediateka/6a0188bc9e35a34e3a098ec7, favorite_url: /api/v4/content/mediateka/6a0188bc9e35a34e3a098ec7/favorite }
-                  - { id: d2d26a2acd735e9b839718c9bf35c796, kind: series, service: epg, title: Простоквашино, description: 'Мультсериал о каникулах Дяди Фёдора в деревне.', year: '2024', genres: [мультсериал], runtime: null, age_rating: 0, ratings: { kinopoisk: null, imdb: null }, images: { poster: null, landscape: 'https://imgcdnv2.kartina.stream/img/ui/epg-00105.png' }, playable: false, favorite: false, progress: null, channel: { id: '105', title: 'Первый канал HD', logo: 'https://imgcdnv2.kartina.stream/img/ui/channel-00105.png' }, epg_url: '/api/v4/channels/105/epg?title_id=245079&relevant=1785225600,1785139200' }
+                  - { id: d2d26a2acd735e9b839718c9bf35c796, kind: series, service: epg, title: Простоквашино, description: 'Мультсериал о каникулах Дяди Фёдора в деревне.', year: '2024', genres: [мультсериал], runtime: null, age_rating: 0, ratings: { kinopoisk: null, imdb: null }, images: { poster: null, landscape: 'https://imgcdnv2.kartina.stream/img/ui/epg-00105.png' }, playable: true, favorite: false, progress: null, channel: { id: '105', title: 'Первый канал HD', logo: 'https://imgcdnv2.kartina.stream/img/ui/channel-00105.png' }, epg_url: '/api/v4/channels/105/epg?title_id=245079&relevant=1785225600,1785139200' }
                 next_url: '/api/v4/search/services?offset=2&query=простоквашино&limit=2'
           headers:
             ETag:
@@ -6645,8 +6645,7 @@ components:
               description: 'Programme artwork (16x9); falls back to the channel EPG image'
         playable:
           type: boolean
-          const: false
-          description: 'Always false; pick an airing from `epg_url`'
+          description: "True when an airing listed by `epg_url` can be played now (from the archive once it\nhas started, from teleteka once it has ended); false without `epg_url`. Each airing\ncarries its own `playable`.\n"
         favorite:
           type: boolean
           const: false
